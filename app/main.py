@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -37,6 +38,7 @@ def main():
             }
         }
         }]
+
     )
 
     if not chat.choices or len(chat.choices) == 0:
@@ -45,7 +47,19 @@ def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    print(chat.choices[0].message.content)
+    message = chat.choices[0].message
+    if message.tool_calls:
+        tool_call = message.tool_calls[0]
+        tool_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        if tool_name == "Read":
+            file_path = arguments["file_path"]
+            with open(file_path, "r") as f:
+                contents = f.read()
+            print(contents)
+
+    else:
+        print(message.content)
 
 
 if __name__ == "__main__":
