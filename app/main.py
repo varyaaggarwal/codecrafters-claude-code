@@ -80,8 +80,8 @@ def main():
                 content = arguments["content"]
                 with open(file_path, "w") as f:
                     f.write(content)
-                result= "Created the file"
-                
+                result= "Created the File"
+
             else:
                 result = "Unknown tool"
 
