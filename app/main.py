@@ -19,47 +19,54 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools= [{"type": "function",
-        "function": {
-            "name": "Read",
-            "description": "Read and return the contents of a file",
-            "parameters": {
-            "type": "object",
-            "properties": {
-                "file_path": {
-                "type": "string",
-                "description": "The path to the file to read"
+    messages=[{"role": "user", "content": args.p}]
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools= [{"type": "function",
+            "function": {
+                "name": "Read",
+                "description": "Read and return the contents of a file",
+                "parameters": {
+                "type": "object",
+                "properties": {
+                    "file_path": {
+                    "type": "string",
+                    "description": "The path to the file to read"
+                    }
+                },
+                "required": ["file_path"]
                 }
-            },
-            "required": ["file_path"]
             }
-        }
-        }]
+            }]
 
-    )
+        )
+        message = chat.choices[0].message
+        messages.append(message)
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+        if not message.tool_calls:
+            print(message.content)
+            break
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+    # Execute every tool call
+        for tool_call in message.tool_calls:
 
-    message = chat.choices[0].message
-    if message.tool_calls:
-        tool_call = message.tool_calls[0]
-        tool_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
-        if tool_name == "Read":
-            file_path = arguments["file_path"]
-            with open(file_path, "r") as f:
-                contents = f.read()
-            print(contents)
+            tool_name = tool_call.function.name
+            arguments = json.loads(tool_call.function.arguments)
+            
+            if tool_name == "Read":
+                file_path = arguments["file_path"]
+                with open(file_path, "r") as f:
+                    result = f.read()
+            else:
+                result = "Unknown tool"
 
-    else:
-        print(message.content)
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": result
+            })
 
 
 if __name__ == "__main__":
