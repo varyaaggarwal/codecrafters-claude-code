@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 
 from openai import OpenAI
 
@@ -49,7 +50,24 @@ def main():
                     "content": {
                     "type": "string",
                     "description": "The content to write to the file"
-                    }}}}}]
+                    }}}}},{
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                    "type": "string",
+                    "description": "The command to execute"
+                    }
+                }
+                }
+            }
+            }]
+    
     while True:
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
@@ -80,7 +98,17 @@ def main():
                 content = arguments["content"]
                 with open(file_path, "w") as f:
                     f.write(content)
-                result= "Created the File"
+                result= "Created the file"
+            
+            elif tool_name == "Bash":
+                command = arguments["command"]
+                completed = subprocess.run(
+                    command,
+                    shell=True,
+                    capture_output=True,
+                    text=True
+                )
+                result = completed.stdout + completed.stderr
 
             else:
                 result = "Unknown tool"
